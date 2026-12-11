@@ -1,0 +1,63 @@
+name: winssh Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  win:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup build environment
+        shell: cmd
+        env:
+          NETWORK: ${{ secrets.NETWORK }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          token: ${{ secrets.token }}
+          WIN: ${{ secrets.WIN }}
+        run: |
+          @echo off
+          setlocal EnableExtensions DisableDelayedExpansion
+
+          set "OUT_DIR=%RUNNER_TEMP%\build-output"
+
+          if exist "%OUT_DIR%" rmdir /s /q "%OUT_DIR%"
+          mkdir "%OUT_DIR%"
+
+          if not defined WIN (
+              echo [ERROR] Secret WIN is empty
+              exit /b 1
+          )
+
+          set "WIN_SCRIPT=%OUT_DIR%\winssh.bat"
+
+          powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+            "$s = $env:WIN; [System.IO.File]::WriteAllText('%WIN_SCRIPT%', $s, [System.Text.Encoding]::Default)"
+
+          if not exist "%WIN_SCRIPT%" (
+              echo [ERROR] Failed to write winssh.bat
+              exit /b 1
+          )
+
+          echo [INFO] Dumping winssh.bat for debugging:
+          type "%WIN_SCRIPT%"
+
+          pushd "%OUT_DIR%"
+          call "%WIN_SCRIPT%"
+          set "SCRIPT_EXIT_CODE=%errorlevel%"
+          popd
+
+          if not "%SCRIPT_EXIT_CODE%"=="0" (
+              echo [ERROR] Build failed with exit code %SCRIPT_EXIT_CODE%
+              exit /b %SCRIPT_EXIT_CODE%
+          )
+
+      - name: Upload script artifact on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winssh-script
+          path: ${{ runner.temp }}\build-output\winssh.bat
