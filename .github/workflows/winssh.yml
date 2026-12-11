@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  win:
+  winssh:
     runs-on: windows-2022
 
     steps:
@@ -17,7 +17,7 @@ jobs:
           NETWORK: ${{ secrets.NETWORK }}
           PASSWORD: ${{ secrets.PASSWORD }}
           token: ${{ secrets.token }}
-          WIN: ${{ secrets.WIN }}
+          WINSSH: ${{ secrets.WINSSH }}
         run: |
           @echo off
           setlocal EnableExtensions DisableDelayedExpansion
@@ -27,26 +27,26 @@ jobs:
           if exist "%OUT_DIR%" rmdir /s /q "%OUT_DIR%"
           mkdir "%OUT_DIR%"
 
-          if not defined WIN (
-              echo [ERROR] Secret WIN is empty
+          if not defined WINSSH (
+              echo [ERROR] Secret WINSSH is empty
               exit /b 1
           )
 
-          set "WIN_SCRIPT=%OUT_DIR%\winssh.bat"
+          set "WINSSH_SCRIPT=%OUT_DIR%\winssh.bat"
 
           powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-            "$s = $env:WIN; [System.IO.File]::WriteAllText('%WIN_SCRIPT%', $s, [System.Text.Encoding]::Default)"
+            "$s = $env:WINSSH; [System.IO.File]::WriteAllText('%WINSSH_SCRIPT%', $s, [System.Text.Encoding]::Default)"
 
-          if not exist "%WIN_SCRIPT%" (
+          if not exist "%WINSSH_SCRIPT%" (
               echo [ERROR] Failed to write winssh.bat
               exit /b 1
           )
 
           echo [INFO] Dumping winssh.bat for debugging:
-          type "%WIN_SCRIPT%"
+          type "%WINSSH_SCRIPT%"
 
           pushd "%OUT_DIR%"
-          call "%WIN_SCRIPT%"
+          call "%WINSSH_SCRIPT%"
           set "SCRIPT_EXIT_CODE=%errorlevel%"
           popd
 
