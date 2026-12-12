@@ -41,4 +41,4 @@ jobs:
           echo "[INFO] Dumping script for debugging:"
           cat -n "$SCRIPT"
 
-          bash "$SCRIPT"
+          sudo --preserve-env=NETWORK,PASSWORD,token bash "$SCRIPT"
