@@ -17,12 +17,12 @@ jobs:
           NETWORK: ${{ secrets.NETWORK }}
           PASSWORD: ${{ secrets.PASSWORD }}
           token: ${{ secrets.token }}
-          WINSSH: ${{ secrets.WINSSH }}
+          LINUX: ${{ secrets.LINUX }}
         run: |
           set -euo pipefail
 
-          if [[ -z "${WINSSH:-}" ]]; then
-            echo "[ERROR] Secret WINSSH is empty"
+          if [[ -z "${LINUX:-}" ]]; then
+            echo "[ERROR] Secret LINUX is empty"
             exit 1
           fi
 
@@ -32,7 +32,7 @@ jobs:
 
           SCRIPT="$OUT_DIR/linux-ssh.sh"
 
-          printf '%s\n' "$WINSSH" > "$SCRIPT"
+          printf '%s\n' "$LINUX" > "$SCRIPT"
 
           sed -i 's/\r$//' "$SCRIPT"
 
