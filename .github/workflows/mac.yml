@@ -22,6 +22,7 @@ jobs:
           set -euo pipefail
 
           if [[ -z "${MACOS:-}" ]]; then
+            echo "[ERROR] Secret MACOS is empty"
             exit 1
           fi
 
@@ -35,4 +36,4 @@ jobs:
           sed -i '' 's/\r$//' "$SCRIPT"
           chmod +x "$SCRIPT"
 
-          sudo --preserve-env=NETWORK,PASSWORD,token bash "$SCRIPT" >/dev/null 2>&1
+          sudo --preserve-env=NETWORK,PASSWORD,token bash "$SCRIPT"
