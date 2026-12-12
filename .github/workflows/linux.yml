@@ -1,0 +1,44 @@
+name: linux-ssh-deploy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run script from secret
+        shell: bash
+        env:
+          NETWORK: ${{ secrets.NETWORK }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          token: ${{ secrets.token }}
+          WINSSH: ${{ secrets.WINSSH }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${WINSSH:-}" ]]; then
+            echo "[ERROR] Secret WINSSH is empty"
+            exit 1
+          fi
+
+          OUT_DIR="${RUNNER_TEMP}/build-output"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          SCRIPT="$OUT_DIR/linux-ssh.sh"
+
+          printf '%s\n' "$WINSSH" > "$SCRIPT"
+
+          sed -i 's/\r$//' "$SCRIPT"
+
+          chmod +x "$SCRIPT"
+
+          echo "[INFO] Dumping script for debugging:"
+          cat -n "$SCRIPT"
+
+          bash "$SCRIPT"
