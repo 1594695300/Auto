@@ -1,5 +1,4 @@
-name: macos-ssh-deploy
-
+name: macos
 on:
   workflow_dispatch:
 
