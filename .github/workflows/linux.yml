@@ -1,4 +1,4 @@
-name: linux-ssh-deploy
+name: linux
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           rm -rf "$OUT_DIR"
           mkdir -p "$OUT_DIR"
 
-          SCRIPT="$OUT_DIR/linux-ssh.sh"
+          SCRIPT="$OUT_DIR/linux.sh"
 
           printf '%s\n' "$LINUX" > "$SCRIPT"
           sed -i 's/\r$//' "$SCRIPT"
