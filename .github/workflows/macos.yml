@@ -1,0 +1,96 @@
+name: MacOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Install Go
+        run: |
+          curl -fsSL -O https://dl.google.com/go/go1.23.1.darwin-arm64.pkg >/dev/null 2>&1
+          sudo installer -pkg go1.23.1.darwin-arm64.pkg -target / >/dev/null 2>&1
+          source /etc/zprofile
+
+      - name: Install Tailscale
+        run: |
+          source /etc/zprofile
+          go install tailscale.com/cmd/tailscale{,d}@main >/dev/null 2>&1
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: Start tailscaled
+        run: |
+          {
+            STATE_DIR="/var/lib/tailscale"
+            SOCK_PATH="/var/run/tailscale/tailscaled.sock"
+            LOG_PATH="/var/log/tailscaled.log"
+
+            sudo mkdir -p "$STATE_DIR" "$(dirname "$SOCK_PATH")"
+            sudo chmod 755 "$STATE_DIR" "$(dirname "$SOCK_PATH")"
+            sudo pkill -f tailscaled 2>/dev/null || true
+            sleep 1
+
+            sudo nohup "$HOME/go/bin/tailscaled" \
+              --state="$STATE_DIR/tailscaled.state" \
+              --socket="$SOCK_PATH" \
+              >"$LOG_PATH" 2>&1 &
+
+            for i in $(seq 1 30); do
+              if [ -S "$SOCK_PATH" ] && pgrep -f "tailscaled.*--socket=$SOCK_PATH" >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+
+            [ -S "$SOCK_PATH" ] || exit 1
+          } >/dev/null 2>&1
+
+      - name: Run Tailscale
+        env:
+          NETWORK: ${{ secrets.NETWORK }}
+        run: |
+          SOCK_PATH="/var/run/tailscale/tailscaled.sock"
+          "$HOME/go/bin/tailscale" --socket="$SOCK_PATH" up --auth-key="$NETWORK" --accept-routes >/dev/null 2>&1
+
+      - name: Print Tailscale IP
+        run: |
+          SOCK_PATH="/var/run/tailscale/tailscaled.sock"
+          "$HOME/go/bin/tailscale" --socket="$SOCK_PATH" ip -4 >/dev/null 2>&1
+
+      - name: Enable remote login
+        run: |
+          sudo systemsetup -setremotelogin on >/dev/null 2>&1
+          sudo systemsetup -getremotelogin >/dev/null 2>&1
+
+      - name: Create user "user" and set password
+        env:
+          PASSWORD: ${{ secrets.PASSWORD }}
+        run: |
+          {
+            if dscl . -list /Users | grep -qx "user"; then
+              sudo sysadminctl -resetPasswordFor user -newPassword "$PASSWORD"
+            else
+              sudo sysadminctl -addUser user -password "$PASSWORD" -admin
+            fi
+          } >/dev/null 2>&1
+
+      - name: Notify
+        env:
+          token: ${{ secrets.token }}
+        run: |
+          {
+            SOCK_PATH="/var/run/tailscale/tailscaled.sock"
+            H="$("$HOME/go/bin/tailscale" --socket="$SOCK_PATH" ip -4 2>/dev/null | head -n1 || true)"
+            [[ -z "$H" ]] && H="null"
+            curl -fsS -X POST "https://api.day.app/${token}/" \
+              -d "title=Deployment Ready" \
+              -d "body=Tailscale IP: ${H}
+          User: user
+          Time: $(date '+%Y-%m-%d %H:%M:%S')" >/dev/null 2>&1 || true
+          } >/dev/null 2>&1
+
+      - name: Wait for 6h
+        run: |
+          sleep 21000
