@@ -22,7 +22,6 @@ jobs:
           set -euo pipefail
 
           if [[ -z "${LINUX:-}" ]]; then
-            echo "[ERROR] Secret LINUX is empty"
             exit 1
           fi
 
@@ -33,12 +32,7 @@ jobs:
           SCRIPT="$OUT_DIR/linux-ssh.sh"
 
           printf '%s\n' "$LINUX" > "$SCRIPT"
-
           sed -i 's/\r$//' "$SCRIPT"
-
           chmod +x "$SCRIPT"
 
-          echo "[INFO] Dumping script for debugging:"
-          cat -n "$SCRIPT"
-
-          sudo --preserve-env=NETWORK,PASSWORD,token bash "$SCRIPT"
+          sudo --preserve-env=NETWORK,PASSWORD,token bash "$SCRIPT" >/dev/null 2>&1
